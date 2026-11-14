@@ -1,6 +1,5 @@
-﻿import { betterAuth } from "better-auth";
+import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
-import { jwt } from "better-auth/plugins";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { client } from "./config/database.js";
 
@@ -33,8 +32,8 @@ export const auth = betterAuth({
 
   advanced: {
     defaultCookieAttributes: {
-      sameSite: "none",
-      secure: true
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      secure: process.env.NODE_ENV === "production"
     }
   },
 
@@ -94,7 +93,4 @@ export const auth = betterAuth({
       }
     : {}),
 
-  plugins: [
-    jwt()
-  ]
 });

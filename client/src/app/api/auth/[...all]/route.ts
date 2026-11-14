@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 
 
-const AUTH_SERVER = "https://social-development-api.fly.dev";
+const AUTH_SERVER = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === "production" ? "https://social-development-api.fly.dev" : "http://localhost:5000");
 
 async function proxyAuth(request: NextRequest) {
   const incomingUrl = new URL(request.url);
