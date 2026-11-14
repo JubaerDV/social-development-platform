@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-const EVENT_SERVER = "https://social-development-api.fly.dev";
+const EVENT_SERVER = process.env.NEXT_PUBLIC_API_URL || "https://social-development-api-jubayer.onrender.com";
 
 function failure(message: string, status: number) {
   return Response.json({ success: false, message }, {
