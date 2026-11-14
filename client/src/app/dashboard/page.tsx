@@ -1,6 +1,7 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
+import { PageSkeleton } from "@/components/loading-skeletons";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -22,27 +23,12 @@ export default function DashboardPage() {
   }
 
   if (isPending || !session) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="font-medium text-slate-600">Checking your session...</p>
-      </main>
-    );
+    return <PageSkeleton label="Checking your session..." />;
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-12">
+    <main className="dashboard-page px-5 py-12">
       <section className="mx-auto max-w-4xl">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <Link href="/" className="text-xl font-bold text-emerald-800">
-            Social Development
-          </Link>
-          <button
-            onClick={handleLogout}
-            className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-semibold text-slate-700 transition hover:bg-slate-100"
-          >
-            Logout
-          </button>
-        </div>
 
         <div className="mt-12 rounded-3xl bg-white p-8 shadow-sm sm:p-12">
           <p className="text-sm font-bold uppercase tracking-widest text-emerald-700">
@@ -66,6 +52,7 @@ export default function DashboardPage() {
             <Link href="/" className="rounded-xl bg-emerald-700 px-5 py-4 text-center font-semibold text-white transition hover:bg-emerald-800">
               Explore community
             </Link>
+            <Link href="/profile" className="rounded-xl border border-slate-300 px-5 py-4 text-center font-semibold text-slate-700 transition hover:bg-slate-50">My profile</Link>
             <button onClick={handleLogout} className="rounded-xl border border-slate-300 px-5 py-4 font-semibold text-slate-700 transition hover:bg-slate-50">
               Sign out
             </button>

@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { toast } from "sonner";
+import { EventCardsSkeleton, PageSkeleton } from "@/components/loading-skeletons";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { eventDateToIso, minimumEventDate, formatEventDate, toEventInput } from "@/lib/event-time";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "https://social-development-api.fly.dev";
+const api = "";
 
 type EventItem = {
   _id: string;
@@ -35,16 +38,15 @@ const emptyForm: EventForm = {
 };
 
 function toLocalDateTime(value: string) {
-  const date = new Date(value);
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 16);
+  return toEventInput(value);
 }
 
 export default function MemberEventsPage() {
   const { data: session, isPending } = authClient.useSession();
 
   const [events, setEvents] = useState<EventItem[]>([]);
-  const [message, setMessage] = useState("Loading events...");
+  const [message, setMessage] = useState("");
+  const [eventsLoading, setEventsLoading] = useState(true);
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -55,6 +57,9 @@ export default function MemberEventsPage() {
     if (!session) return;
 
     let active = true;
+    setEventsLoading(true);
+    setEvents([]);
+    setMessage("");
 
     fetch(`${api}/api/events/member/managed`, {
       credentials: "include"
@@ -76,6 +81,9 @@ export default function MemberEventsPage() {
               : "Unable to load events."
           );
         }
+      })
+      .finally(() => {
+        if (active) setEventsLoading(false);
       });
 
     return () => {
@@ -116,7 +124,7 @@ export default function MemberEventsPage() {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form)
+        body: JSON.stringify({ ...form, eventDate: eventDateToIso(form.eventDate) })
       });
 
       const data = await response.json();
@@ -134,6 +142,7 @@ export default function MemberEventsPage() {
       setEditingId("");
       setForm(emptyForm);
       setMessage("Event updated successfully.");
+      toast.success("Event updated successfully.");
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -173,6 +182,7 @@ export default function MemberEventsPage() {
       if (editingId === id) cancelEdit();
 
       setMessage("Event deleted successfully.");
+      toast.success("Event deleted successfully.");
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -185,7 +195,7 @@ export default function MemberEventsPage() {
   }
 
   if (isPending) {
-    return <main className="form-page">Loading your account...</main>;
+    return <PageSkeleton label="Loading your account..." />;
   }
 
   if (!session) {
@@ -223,13 +233,16 @@ export default function MemberEventsPage() {
             </label>
 
             <label>
-              Category
+              Event type
               <select
                 required
                 value={form.category}
                 onChange={e => setForm({ ...form, category: e.target.value })}
               >
                 <option value="">Select a category</option>
+                <option>Cleanup</option>
+                <option>Plantation</option>
+                <option>Donation</option>
                 <option>Community Service</option>
                 <option>Environment</option>
                 <option>Education</option>
@@ -250,20 +263,23 @@ export default function MemberEventsPage() {
             </label>
 
             <label>
-              Event date and time
+              Event date and time (Bangladesh)
               <input
                 required
                 type="datetime-local"
-                min={new Date(Date.now() + 60000).toISOString().slice(0, 16)}
+                min={minimumEventDate()}
                 value={form.eventDate}
                 onChange={e => setForm({ ...form, eventDate: e.target.value })}
               />
             </label>
 
             <label>
-              Image URL (optional)
+              Event image URL
               <input
                 type="url"
+                required
+                maxLength={1000}
+                pattern="[hH][tT][tT][pP][sS]?://.+"
                 value={form.imageUrl}
                 onChange={e => setForm({ ...form, imageUrl: e.target.value })}
               />
@@ -296,7 +312,8 @@ export default function MemberEventsPage() {
           </form>
         )}
 
-        {events.length > 0 && (
+        {eventsLoading && <EventCardsSkeleton />}
+        {!eventsLoading && events.length > 0 && (
           <div className="event-grid">
             {events.map(event => (
               <article className="event-card" key={event._id}>
@@ -309,7 +326,7 @@ export default function MemberEventsPage() {
 
                 <div className="event-content">
                   <div className="event-date">
-                    {new Date(event.eventDate).toLocaleDateString()}
+                    {formatEventDate(event.eventDate)}
                   </div>
 
                   <h3>{event.title}</h3>
@@ -342,7 +359,7 @@ export default function MemberEventsPage() {
           </div>
         )}
 
-        {!events.length && !message && (
+        {!eventsLoading && !events.length && !message && (
           <p>You haven't organized any events yet.</p>
         )}
         <Link href="/create-event" className="button">Create an event</Link>

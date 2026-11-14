@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { toast } from "sonner";
+import { PageSkeleton } from "@/components/loading-skeletons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { eventDateToIso, minimumEventDate } from "@/lib/event-time";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "https://social-development-api.fly.dev";
+const api = "";
 
 export default function CreateEventPage() {
   const router = useRouter();
@@ -26,7 +29,7 @@ export default function CreateEventPage() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ ...payload, eventDate: eventDateToIso(String(payload.eventDate || "")) })
       });
 
       const data = await response.json();
@@ -35,6 +38,7 @@ export default function CreateEventPage() {
         throw new Error(data.message || "Could not create event.");
       }
 
+      toast.success("Event created successfully.");
       router.push("/events");
       router.refresh();
     } catch (reason) {
@@ -47,7 +51,7 @@ export default function CreateEventPage() {
   }
 
   if (isPending) {
-    return <main className="form-page">Loading your account...</main>;
+    return <PageSkeleton label="Loading your account..." />;
   }
 
   if (!session) {
@@ -83,9 +87,12 @@ export default function CreateEventPage() {
           </label>
 
           <label>
-            Category
+            Event type
             <select name="category" required defaultValue="">
               <option value="" disabled>Select a category</option>
+              <option value="Cleanup">Cleanup</option>
+              <option value="Plantation">Plantation</option>
+              <option value="Donation">Donation</option>
               <option value="Community Service">Community Service</option>
               <option value="Environment">Environment</option>
               <option value="Education">Education</option>
@@ -107,20 +114,22 @@ export default function CreateEventPage() {
           </label>
 
           <label>
-            Event date and time
+            Event date and time (Bangladesh)
             <input
               name="eventDate"
               type="datetime-local"
               required
-              min={new Date(Date.now() + 60000).toISOString().slice(0, 16)}
+              min={minimumEventDate()}
             />
           </label>
 
           <label className="full-field">
-            Image URL (optional)
+            Event image URL
             <input
               name="imageUrl"
               type="url"
+              required
+              pattern="[hH][tT][tT][pP][sS]?://.+"
               maxLength={1000}
               placeholder="https://example.com/event-image.jpg"
             />
