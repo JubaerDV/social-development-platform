@@ -95,6 +95,6 @@ export const auth = betterAuth({
     : {}),
 
   plugins: [
-    jwt()
+    jwt({ jwks: { disablePrivateKeyEncryption: true } })
   ]
 });
